@@ -1,38 +1,26 @@
-"use strict";
+'use strict';
 
-var Web3 = require('web3');
-var Eth = require('ethjs');
-var ethUtil = require('ethereumjs-util');
-var $ = require('jquery');
-
-module.exports = {};
-
-module.exports.signIn = function() {
-
-  window.Eth = Eth;
-  window.web3 = new Web3(web3.currentProvider);
-  var eth = new Eth(web3.currentProvider)
-  
-  var baseUrl = location.protocol + "//" + location.hostname;
-
-  eth.personal_sign(web3.eth.accounts[0], ethUtil.bufferToHex(new Buffer("Sign into " + baseUrl, 'utf8')))
-  .then((signed) => {
-    console.log('Signed!  Result is: ', signed);
-
-    $.ajax({
-      method: 'POST',
-      contentType: 'application/json',
-      url: baseUrl + ":" + location.port + '/sign-in',
-      data: JSON.stringify({
-        account: web3.eth.accounts[0],
-        signed: signed,
-      }),
-      success: function (data, textStatus, jqXHR) {
-        console.log('Signed in.');
-      },
-      error: function (jqXHR, textStatus, errorThrown) {
-        console.log('Failed to sign in.');
-      }
-    });
-  })
+async function post(path, body) {
+  const response = await fetch(path, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Requested-With': 'XMLHttpRequest'
+    },
+    body: JSON.stringify(body)
+  });
+  if (!response.ok) throw new Error('Wallet sign-in failed');
+  return response;
 }
+
+module.exports.signIn = async function() {
+  const wallet = window.ethereum;
+  if (!wallet || typeof wallet.request !== 'function') throw new Error('Wallet not available');
+  const [account] = await wallet.request({ method: 'eth_requestAccounts' });
+  if (!account) throw new Error('No wallet account selected');
+  const response = await post('/sign-in/challenge', { account });
+  const { message, nonce } = await response.json();
+  const hex = '0x' + Array.from(new TextEncoder().encode(message), byte => byte.toString(16).padStart(2, '0')).join('');
+  const signed = await wallet.request({ method: 'personal_sign', params: [hex, account] });
+  await post('/sign-in', { account, signed, nonce });
+};

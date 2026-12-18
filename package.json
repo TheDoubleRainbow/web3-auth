@@ -17,13 +17,15 @@
   "author": "Jonathan Brown <jonathan@vanbex.com>",
   "license": "Apache-2.0",
   "dependencies": {
-    "body-parser": "^1.17.1",
-    "cookie-parser": "^1.4.3",
-    "eth-sig-util": "^1.2.1",
-    "ethereumjs-util": "^5.1.1",
-    "ethjs": "^0.2.6",
-    "express-jwt": "^5.1.0",
-    "jsonwebtoken": "^7.3.0",
-    "web3": "^0.18.4"
+    "body-parser": "^1.20.6",
+    "cookie-parser": "^1.4.7",
+    "ethers": "^6.16.0",
+    "express-jwt": "^8.5.1",
+    "jsonwebtoken": "^9.0.3"
+  },
+  "overrides": {
+    "ethers": {
+      "ws": "8.23.2"
+    }
   }
 }
